@@ -1,0 +1,804 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mera Din</title>
+<meta name="claude:search" content="Personal daily planner for study and video-making. Shows a weekly timetable, reminds you what to study or shoot now, moves missed tasks into free time the next day, and has a private diary, a video script writer with AI help, and a place to save reel links. Mobile app style with bottom tabs, Hinglish text. Similar to a study planner or habit tracker with an AI assistant.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one narrow column, sticky top bar, five bottom tabs. Cobalt accent, rose for video, teal for diary. */
+:root{
+  --bg:#F3F5F9; --surface:#FFFFFF; --sunk:#E9EDF4; --ink:#111827; --muted:#58627A; --line:#DCE1EB;
+  --accent:#2D4BEB; --accent-ink:#FFFFFF; --accent-soft:#E5E9FD;
+  --c-padhai:#2D4BEB; --c-video:#C2255C; --c-diary:#0B8272; --c-other:#6B7385;
+  --warn:#8F5200; --warn-bg:#FFF1D6; --good:#13783A; --good-bg:#E0F4E7; --bad:#B42318;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.06);
+  --f-display:'Space Grotesk',system-ui,sans-serif; --f-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1017; --surface:#161A23; --sunk:#1E2331; --ink:#ECEFF6; --muted:#9AA4B8; --line:#272E3F;
+    --accent:#8DA0FF; --accent-ink:#0D1017; --accent-soft:#232B4D;
+    --c-padhai:#8DA0FF; --c-video:#F27AA5; --c-diary:#4FD1BC; --c-other:#A3ACBF;
+    --warn:#F5B547; --warn-bg:#2E2412; --good:#5BD58A; --good-bg:#12301E; --bad:#FF8A80;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1017; --surface:#161A23; --sunk:#1E2331; --ink:#ECEFF6; --muted:#9AA4B8; --line:#272E3F;
+  --accent:#8DA0FF; --accent-ink:#0D1017; --accent-soft:#232B4D;
+  --c-padhai:#8DA0FF; --c-video:#F27AA5; --c-diary:#4FD1BC; --c-other:#A3ACBF;
+  --warn:#F5B547; --warn-bg:#2E2412; --good:#5BD58A; --good-bg:#12301E; --bad:#FF8A80;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-block:0 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.2;text-wrap:balance}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding-block:14px 10px}
+.top-in{max-width:640px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.top h1{font-size:26px;font-weight:700}
+#app{max-width:640px;margin:0 auto;padding-top:6px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.card.flat{box-shadow:none}
+.card h2{font-size:17px;font-weight:600;margin-bottom:4px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.row.wrap-r{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:7px;line-height:1.2}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06);background:var(--accent)}
+.btn.soft{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.btn.danger{color:var(--bad)}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:default}
+.iconbtn{width:36px;height:36px;padding:0;justify-content:center;border-radius:10px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>label,.lbl{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+input[type=text],input[type=time],input[type=date],input[type=number],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+textarea{resize:vertical;min-height:96px;line-height:1.55}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chip{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.chip[data-t=padhai]{color:var(--c-padhai);background:color-mix(in srgb,var(--c-padhai) 14%,transparent)}
+.chip[data-t=video]{color:var(--c-video);background:color-mix(in srgb,var(--c-video) 14%,transparent)}
+.chip[data-t=diary]{color:var(--c-diary);background:color-mix(in srgb,var(--c-diary) 14%,transparent)}
+.chip[data-t=other]{color:var(--c-other);background:color-mix(in srgb,var(--c-other) 16%,transparent)}
+.chip.warn{color:var(--warn);background:var(--warn-bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip-btn{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:500;display:inline-flex;gap:6px;align-items:center}
+.chip-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip-btn .cnt{opacity:.7;font-size:11px}
+.hero{border-radius:16px;padding:18px;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow)}
+.hero .eyebrow{color:inherit;opacity:.8}
+.hero h2{font-size:24px;margin:4px 0 2px;font-weight:700}
+.hero .sub{opacity:.88;font-size:14px}
+.hero .btn{background:rgba(255,255,255,.18);border-color:transparent;color:inherit}
+.hero .btn.solid{background:var(--accent-ink);color:var(--accent)}
+.bar{height:6px;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden;margin-top:14px}
+.bar>i{display:block;height:100%;background:var(--accent-ink);border-radius:9px}
+.bar.dark{background:var(--sunk)}
+.bar.dark>i{background:var(--accent)}
+.warncard{background:var(--warn-bg);border-color:transparent;color:var(--ink)}
+.warncard h2{color:var(--warn)}
+.item{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .t{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);line-height:1.3}
+.item .t b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+.item .ttl{font-weight:600;overflow-wrap:anywhere}
+.item.done .ttl{text-decoration:line-through;color:var(--muted)}
+.item.skipped .ttl{color:var(--muted)}
+.item.late .t b{color:var(--warn)}
+.tick{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:transparent;display:inline-flex;align-items:center;justify-content:center;padding:0;color:transparent}
+.tick:hover{border-color:var(--accent)}
+.tick.on{background:var(--good);border-color:var(--good);color:#fff}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-right,0px))}
+.nav-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.nav button{border:0;background:transparent;border-radius:12px;padding:7px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:500;color:var(--muted)}
+.nav button.on{color:var(--accent);background:var(--accent-soft)}
+#banners{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:60;display:flex;flex-direction:column;gap:8px;padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));pointer-events:none}
+.banner{pointer-events:auto;max-width:620px;margin:0 auto;width:100%;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.banner b{font-family:var(--f-display);font-size:16px}
+.banner .btn{background:transparent;border-color:color-mix(in srgb,var(--bg) 35%,transparent);color:var(--bg)}
+.banner .btn.primary{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(10,14,24,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:90%;overflow:auto;border-radius:20px 20px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.sheet.tall{height:90%}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-h h2{font-size:19px}
+.ai{background:var(--surface);border:1px dashed var(--accent);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ai .out{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:14.5px}
+.ai .err{color:var(--bad);font-size:13px}
+.bubble{padding:10px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.55}
+.bubble.me{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.bubble.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msgs{display:flex;flex-direction:column;gap:8px;flex:1;overflow:auto;min-height:120px;padding:2px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:99px;font-size:13.5px;z-index:70;max-width:90%;text-align:center}
+.empty{text-align:center;padding:26px 12px;color:var(--muted)}
+.empty h3{color:var(--ink);font-size:17px;margin-bottom:4px}
+.linkout{color:var(--accent);overflow-wrap:anywhere;font-size:13.5px}
+.mood{display:flex;gap:6px;flex-wrap:wrap}
+.pill-status{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.overlay{animation:fade .15s ease-out}.sheet{animation:up .2s ease-out}}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(24px);opacity:.6}}
+@media (max-width:380px){.grid2{grid-template-columns:1fr}.item{grid-template-columns:56px 1fr auto}}
+</style>
+
+<div id="banners"></div>
+<header class="top"><div class="top-in">
+  <div><div class="eyebrow" id="dateLine"></div><h1>Mera Din</h1></div>
+  <div class="row"><span class="pill-status" id="saveState"></span><button class="btn soft" id="aiBtn"></button></div>
+</div></header>
+<main id="app"></main>
+<nav class="nav"><div class="nav-in" id="nav"></div></nav>
+<div id="sheetRoot"></div>
+<div id="toast" hidden></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- helpers ---------- */
+const $=(s,e=document)=>e.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]);};
+const addDays=(s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d);};
+const toMin=t=>{const a=String(t||'0:0').split(':').map(Number);return (a[0]||0)*60+(a[1]||0);};
+const toHM=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
+const t12=t=>{const a=t.split(':').map(Number);return (a[0]%12||12)+':'+pad(a[1])+' '+(a[0]>=12?'pm':'am');};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOW_ORDER=[1,2,3,4,5,6,0];
+const TYPES={padhai:'Padhai',video:'Video',diary:'Diary',other:'Other'};
+const STATUS={idea:'Idea',draft:'Script ban rahi',shot:'Shoot ho gaya',posted:'Post ho gaya'};
+const MOODS=['Mast','Theek','Thaka hua','Tension','Josh'];
+function relLabel(s){
+  const diff=Math.round((parseYmd(s)-parseYmd(ymd()))/864e5);
+  if(diff===0)return 'Aaj'; if(diff===-1)return 'Yesterday'; if(diff===1)return 'Tomorrow';
+  return DOW[parseYmd(s).getDay()]+' '+parseYmd(s).getDate();
+}
+function dur(m){ if(m<60)return m+' min'; const h=Math.floor(m/60),r=m%60; return h+' ghante'+(r?' '+r+' min':''); }
+function h(tag,props,...kids){
+  const el=document.createElement(tag); let val;
+  for(const k in (props||{})){
+    const v=props[k]; if(v==null||v===false)continue;
+    if(k==='class')el.className=v;
+    else if(k.startsWith('on'))el.addEventListener(k.slice(2),v);
+    else if(k==='value')val=v;
+    else if(k==='checked'||k==='disabled'||k==='selected')el[k]=true;
+    else el.setAttribute(k,v===true?'':v);
+  }
+  for(const kid of kids.flat(Infinity)){ if(kid==null||kid===false)continue; el.append(kid.nodeType?kid:document.createTextNode(String(kid))); }
+  if(val!==undefined)el.value=val;
+  return el;
+}
+const ICON={
+  today:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  plan:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  diary:'<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M10 8h5M10 12h5"/>',
+  script:'<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
+  reel:'<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
+  spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12.5l4.5 4.5L19 7"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  send:'<path d="M4 12l16-8-6 16-3-7z"/>'
+};
+function icon(n,s){ const sp=document.createElement('span'); sp.style.display='inline-flex'; s=s||20;
+  sp.innerHTML='<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[n]+'</svg>'; return sp; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>{t.hidden=true;},2600); }
+function safeUrl(u){ u=(u||'').trim(); if(!u)return ''; if(!/^https?:\/\//i.test(u)){ if(/^[\w.-]+\.[a-z]{2,}/i.test(u))u='https://'+u; else return ''; } return /^https:\/\//i.test(u)?u:u.replace(/^http:/i,'https:'); }
+
+/* ---------- state + storage ---------- */
+const S={docs:{},col:null,mode:'wait',ready:false,tab:'today',planDay:new Date().getDay(),diaryDate:ymd(),openScript:null,
+  sample:null,canTools:false,banners:[],chat:[],listRefresh:null,pending:0};
+const queues={};
+function setSaveState(t){ $('#saveState').textContent=t||''; }
+function persist(id,data){
+  if(S.mode==='cloud'&&S.col){
+    S.pending++; setSaveState('Saving…');
+    queues[id]=(queues[id]||Promise.resolve()).then(()=>data===null?S.col.doc(id).delete():S.col.doc(id).set(data))
+      .catch(e=>{ toast(e&&e.code==='quota_exceeded'?'Storage full ho gaya':'Save nahi ho paya, dobara try karo'); })
+      .finally(()=>{ S.pending--; if(!S.pending)setSaveState('Saved'); });
+  }else{
+    try{ if(data===null)localStorage.removeItem('mera-din:'+id); else localStorage.setItem('mera-din:'+id,JSON.stringify(data)); }catch(e){}
+  }
+}
+function put(id,data){ S.docs[id]=data; persist(id,data); }
+function del(id){ delete S.docs[id]; persist(id,null); }
+function loadLocal(){ try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith('mera-din:')){ S.docs[k.slice(9)]=JSON.parse(localStorage.getItem(k)); } } }catch(e){} }
+
+/* ---------- plan model ---------- */
+const emptyPlan=()=>({slots:[],dayStart:'06:00',dayEnd:'22:30',leadMin:5});
+const EXAMPLE={slots:[
+  {id:'ex1',title:'Maths practice',topic:'Chapter wise questions',type:'padhai',days:[1,2,3,4,5,6],start:'06:30',end:'08:00'},
+  {id:'ex2',title:'Video script likhna',topic:'Next reel ki script',type:'video',days:[1,3,5],start:'17:00',end:'18:00'},
+  {id:'ex3',title:'Video shoot aur edit',topic:'',type:'video',days:[6],start:'16:00',end:'19:00'},
+  {id:'ex4',title:'Revision',topic:'Aaj ka padha hua',type:'padhai',days:[0,1,2,3,4,5,6],start:'20:30',end:'21:30'},
+  {id:'ex5',title:'Diary likhna',topic:'',type:'diary',days:[0,1,2,3,4,5,6],start:'22:00',end:'22:15'}
+],dayStart:'06:00',dayEnd:'22:30',leadMin:5};
+const plan=()=>S.docs.plan||EXAMPLE;
+const isExample=()=>!S.docs.plan;
+function savePlan(mut){ const base=S.docs.plan?clone(S.docs.plan):emptyPlan(); mut(base); if(!base.startedOn)base.startedOn=ymd(); put('plan',base); }
+const logOf=d=>S.docs['log-'+d]||{};
+function saveLog(date,mut){ const l=clone(logOf(date)); mut(l); put('log-'+date,l); }
+function itemsOn(date){
+  const log=logOf(date), dow=parseYmd(date).getDay();
+  const slots=(plan().slots||[]).filter(s=>s.days.includes(dow)).map(s=>({id:s.id,kind:'slot',title:s.title,topic:s.topic,type:s.type,start:s.start,end:s.end}));
+  const extras=(log.extras||[]).map(e=>Object.assign({kind:'extra'},e));
+  return slots.concat(extras).map(it=>Object.assign({},it,{date,status:(log.done&&log.done[it.id])?'done':(log.skipped&&log.skipped[it.id])?'skipped':(log.carried&&log.carried[it.id])?'moved':'open'}))
+    .sort((a,b)=>toMin(a.start)-toMin(b.start));
+}
+function missedItems(){
+  const today=ymd(), now=nowMin(), from=plan().startedOn||today, out=[];
+  for(let i=3;i>=0;i--){ const d=addDays(today,-i); if(d<from)continue;
+    for(const it of itemsOn(d)){ if(it.status!=='open')continue; if(i>0||toMin(it.end)<=now)out.push(it); } }
+  return out;
+}
+function mark(it,kind){
+  if(isExample()&&it.kind==='slot'){ toast('Pehle apna table daalo (Plan tab)'); return; }
+  const other=kind==='done'?'skipped':'done', field=kind==='done'?'done':'skipped';
+  saveLog(it.date,l=>{ l[field]=l[field]||{}; l[other]=l[other]||{}; if(l[field][it.id])delete l[field][it.id]; else{ l[field][it.id]=Date.now(); delete l[other][it.id]; } });
+  render();
+}
+function findSlot(busy,from,d,end){
+  let t=from;
+  for(let g=0;g<120;g++){ if(t+d>end)return null; const c=busy.find(b=>t<b[1]+10&&t+d+10>b[0]); if(!c)return t; t=Math.ceil((c[1]+10)/5)*5; }
+  return null;
+}
+function planCatchUp(missed){
+  const today=ymd(), p=plan(), dayStart=toMin(p.dayStart||'06:00'), dayEnd=toMin(p.dayEnd||'22:30');
+  const nowR=Math.ceil((nowMin()+5)/5)*5, busyBy={}, placed=[], left=[];
+  for(const m of missed){
+    const d=Math.min(90,Math.max(30,toMin(m.end)-toMin(m.start))); let ok=false;
+    for(let k=0;k<4&&!ok;k++){
+      const date=addDays(today,k);
+      const busy=busyBy[date]||(busyBy[date]=itemsOn(date).filter(i=>i.status==='open').map(i=>[toMin(i.start),toMin(i.end)]));
+      const t=findSlot(busy,Math.max(dayStart,k===0?nowR:dayStart),d,dayEnd);
+      if(t!==null){ busy.push([t,t+d]); placed.push({item:m,date,start:t,end:t+d}); ok=true; }
+    }
+    if(!ok)left.push(m);
+  }
+  return {placed,left};
+}
+function applyCatchUp(res){
+  for(const p of res.placed){
+    saveLog(p.date,l=>{ l.extras=l.extras||[]; l.extras.push({id:uid(),title:p.item.title,topic:p.item.topic||'',type:p.item.type,start:toHM(p.start),end:toHM(p.end),movedFrom:p.item.date}); });
+    saveLog(p.item.date,l=>{ l.carried=l.carried||{}; l.carried[p.item.id]=true; });
+  }
+}
+
+/* ---------- AI ---------- */
+function aiErr(e){
+  switch(e&&e.code){
+    case 'not_granted': return 'AI chalane ki permission nahi mili. Page dobara kholkar allow karo.';
+    case 'rate_limited': return 'Abhi bahut requests ho gayi. Thodi der baad try karo.';
+    case 'sampling_disabled': return 'Is account par AI available nahi hai.';
+    case 'refused': return 'AI is request ka jawab nahi de paya. Thoda alag likhkar try karo.';
+    default: return 'AI abhi jawab nahi de paya. Thodi der baad try karo.';
+  }
+}
+function makeBox(){ return {text:'',busy:false,err:'',ctl:null,node:null,build:null}; }
+function paintBox(b){ if(!b.build)return; const n=b.build(); if(b.node&&b.node.isConnected)b.node.replaceWith(n); b.node=n; }
+async function stream(prompt,box){
+  if(!S.sample){ box.err='AI abhi available nahi hai.'; paintBox(box); return; }
+  box.text='';box.err='';box.busy=true;box.ctl=new AbortController();paintBox(box);
+  try{ const r=await S.sample(prompt,{signal:box.ctl.signal,cache:false,onText:u=>{box.text=u.text;paintBox(box);}}); box.text=r.text; }
+  catch(e){ if(e&&e.text)box.text=e.text; if(!e||e.code!=='cancelled')box.err=aiErr(e); }
+  finally{ box.busy=false; paintBox(box); }
+}
+function dayContext(){
+  const today=ymd();
+  const lines=itemsOn(today).filter(i=>i.status!=='moved').map(i=>t12(i.start)+'-'+t12(i.end)+' '+i.title+(i.topic?' ('+i.topic+')':'')+' ['+TYPES[i.type]+'] '+i.status);
+  const miss=missedItems().map(i=>relLabel(i.date)+': '+i.title);
+  return 'Abhi ka time: '+t12(toHM(nowMin()))+', '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+'\nAaj ka schedule:\n'+(lines.join('\n')||'(kuch nahi)')+'\nChhoota hua kaam: '+(miss.join('; ')||'koi nahi');
+}
+function languageRule(){
+  const lang=(S.docs.preferences||{}).language||'hinglish';
+  return lang==='english'?'Language: English only.':
+    lang==='hindi'?'Language: Hindi in Devanagari script only.':
+    'Language: Hinglish (Hindi in Roman script mixed with simple English).';
+}
+
+/* ---------- sheets ---------- */
+function openSheet(title,body,opts){
+  closeSheet();
+  const ov=h('div',{class:'overlay',id:'ov',onclick:e=>{ if(e.target===ov)closeSheet(); }},
+    h('div',{class:'sheet'+(opts&&opts.tall?' tall':''),role:'dialog','aria-label':title},
+      h('div',{class:'sheet-h'},h('h2',null,title),h('button',{class:'btn iconbtn',onclick:closeSheet,'aria-label':'Band karo'},icon('x'))),body));
+  $('#sheetRoot').append(ov);
+}
+function closeSheet(){ $('#sheetRoot').replaceChildren(); if(S.chatBox&&S.chatBox.ctl)S.chatBox.ctl.abort(); }
+
+/* ---------- views ---------- */
+function exampleBanner(){
+  return h('div',{class:'card flat',style:'border-style:dashed'},
+    h('div',{class:'lbl'},'Example table'),
+    h('p',{class:'small',style:'margin:4px 0 10px'},'Ye sirf example hai. Apna table paste karo, ya khali plan se shuru karke slots khud jodo.'),
+    h('div',{class:'row wrap-r'},
+      h('button',{class:'btn primary small',onclick:openImport},'Table paste karo'),
+      h('button',{class:'btn small',onclick:()=>{ savePlan(p=>{p.slots=[];}); toast('Example hata diya'); render(); }},'Khali plan se shuru')));
+}
+function itemRow(it){
+  const late=it.status==='open'&&toMin(it.end)<=nowMin()&&it.date===ymd();
+  return h('div',{class:'item '+it.status+(late?' late':'')},
+    h('div',{class:'t'},h('b',null,t12(it.start)),t12(it.end)),
+    h('div',{class:'grow'},
+      h('div',{class:'ttl'},it.title),
+      h('div',{class:'row wrap-r small muted',style:'gap:6px;margin-top:2px'},
+        h('span',{class:'chip','data-t':it.type},TYPES[it.type]||'Other'),
+        it.topic?h('span',null,it.topic):null,
+        it.movedFrom?h('span',{class:'chip warn'},relLabel(it.movedFrom)+' se aaya'):null,
+        it.status==='skipped'?h('span',null,'Skip kiya'):null,
+        late?h('span',{class:'chip warn'},'Chhoot raha hai'):null)),
+    h('div',{class:'row',style:'gap:6px'},
+      it.status==='open'?h('button',{class:'btn small',onclick:()=>mark(it,'skipped'),'aria-label':'Skip'},'Skip'):null,
+      h('button',{class:'tick'+(it.status==='done'?' on':''),onclick:()=>mark(it,'done'),'aria-label':'Ho gaya'},icon('check',18))));
+}
+function viewToday(){
+  const today=ymd(), now=nowMin();
+  const all=itemsOn(today).filter(i=>i.status!=='moved');
+  const open=all.filter(i=>i.status==='open');
+  const cur=open.find(i=>toMin(i.start)<=now&&now<toMin(i.end));
+  const nxt=cur||open.find(i=>toMin(i.start)>now);
+  const doneN=all.filter(i=>i.status==='done').length;
+  const missed=missedItems();
+  const hr=new Date().getHours(), greet=hr<5?'Raat':hr<12?'Subah':hr<17?'Dopahar':hr<21?'Shaam':'Raat';
+  const w=h('div',{class:'stack'});
+  if(isExample())w.append(exampleBanner());
+  let hero;
+  if(cur){
+    const total=toMin(cur.end)-toMin(cur.start), el=now-toMin(cur.start);
+    hero=h('div',{class:'hero'},h('div',{class:'eyebrow'},'Abhi chal raha hai'),h('h2',null,cur.title),
+      h('p',{class:'sub'},t12(cur.start)+' se '+t12(cur.end)+(cur.topic?' · '+cur.topic:'')+' · '+dur(toMin(cur.end)-now)+' baaki'),
+      h('div',{class:'bar'},h('i',{style:'width:'+Math.min(100,Math.round(el/total*100))+'%'})),
+      h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'btn solid',onclick:()=>mark(cur,'done')},icon('check',16),'Ho gaya'),h('button',{class:'btn',onclick:()=>mark(cur,'skipped')},'Skip')));
+  }else if(nxt){
+    hero=h('div',{class:'hero'},h('div',{class:'eyebrow'},greet+' · Agla kaam'),h('h2',null,nxt.title),
+      h('p',{class:'sub'},t12(nxt.start)+' baje'+(nxt.topic?' · '+nxt.topic:'')+' · '+dur(toMin(nxt.start)-now)+' mein'),
+      h('div',{class:'bar'},h('i',{style:'width:'+(all.length?Math.round(doneN/all.length*100):0)+'%'})));
+  }else{
+    hero=h('div',{class:'hero'},h('div',{class:'eyebrow'},greet),h('h2',null,all.length?'Aaj ka kaam khatam':'Aaj kuch scheduled nahi hai'),
+      h('p',{class:'sub'},all.length?'Shabash. Diary mein 2 line likh lo.':'Plan tab mein slot jodo ya neeche se kaam add karo.'),
+      h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'btn solid',onclick:()=>go('diary')},'Diary kholo')));
+  }
+  w.append(hero);
+  if(all.length)w.append(h('div',{class:'row small muted'},h('div',{class:'grow'},doneN+' / '+all.length+' ho gaye'),h('div',{style:'width:45%'},h('div',{class:'bar dark',style:'margin:0'},h('i',{style:'width:'+Math.round(doneN/all.length*100)+'%'})))));
+  if(missed.length){
+    w.append(h('div',{class:'card warncard'},h('h2',null,'Chhoota hua kaam ('+missed.length+')'),
+      h('div',{class:'stack',style:'gap:4px;margin:6px 0 12px'},missed.map(m=>h('div',{class:'small'},h('b',null,relLabel(m.date)),' · '+t12(m.start)+' · '+m.title))),
+      h('button',{class:'btn primary',onclick:openCatchUp},icon('spark',16),'Free time mein adjust karo')));
+  }
+  w.append(h('div',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;margin-bottom:2px'},h('h2',null,'Aaj ka plan'),
+      h('button',{class:'btn small',onclick:()=>openExtra(today)},icon('plus',16),'Kaam jodo')),
+    all.length?all.map(itemRow):h('div',{class:'empty'},h('h3',null,'Abhi kuch nahi'),'Plan tab mein weekly table banao.')));
+  return w;
+}
+function openCatchUp(){
+  const res=planCatchUp(missedItems());
+  const body=h('div',{class:'stack'},
+    h('p',{class:'small muted'},'Aaj ke free time (aur zarurat par agle din) ke hisab se ye adjust hoga. Pehle dekh lo, phir confirm karo.'),
+    res.placed.map(p=>h('div',{class:'card flat'},h('div',{class:'ttl',style:'font-weight:600'},p.item.title),
+      h('div',{class:'small muted'},relLabel(p.item.date)+' ka kaam → '+relLabel(p.date)+', '+t12(toHM(p.start))+' se '+t12(toHM(p.end))))),
+    res.left.length?h('p',{class:'small',style:'color:var(--warn)'},'Jagah nahi mili: '+res.left.map(l=>l.title).join(', ')):null,
+    h('div',{class:'row'},
+      h('button',{class:'btn primary',disabled:!res.placed.length,onclick:()=>{applyCatchUp(res);closeSheet();toast('Plan adjust ho gaya');render();}},'Confirm karo'),
+      h('button',{class:'btn',onclick:closeSheet},'Rehne do')));
+  openSheet('Catch-up plan',body);
+}
+function openExtra(date){
+  const t=h('input',{type:'text',id:'x-title',placeholder:'Kya karna hai?'});
+  const ty=h('select',{id:'x-type',value:'padhai'},Object.keys(TYPES).map(k=>h('option',{value:k},TYPES[k])));
+  const st=h('input',{type:'time',id:'x-start',value:toHM(Math.ceil((nowMin()+10)/5)*5%1440)});
+  const en=h('input',{type:'time',id:'x-end',value:toHM((Math.ceil((nowMin()+10)/5)*5+45)%1440)});
+  openSheet('Kaam jodo',h('div',{class:'stack'},
+    h('div',{class:'field'},h('label',{for:'x-title'},'Kaam'),t),
+    h('div',{class:'field'},h('label',{for:'x-type'},'Type'),ty),
+    h('div',{class:'grid2'},h('div',{class:'field'},h('label',{for:'x-start'},'Shuru'),st),h('div',{class:'field'},h('label',{for:'x-end'},'Khatam'),en)),
+    h('button',{class:'btn primary',onclick:()=>{
+      if(!t.value.trim()){toast('Kaam ka naam likho');return;}
+      if(toMin(en.value)<=toMin(st.value)){toast('Khatam ka time shuru ke baad hona chahiye');return;}
+      saveLog(date,l=>{l.extras=l.extras||[];l.extras.push({id:uid(),title:t.value.trim(),topic:'',type:ty.value,start:st.value,end:en.value});});
+      closeSheet();render();}},'Add karo')));
+}
+
+/* plan tab */
+function viewPlan(){
+  const p=plan(), ex=isExample(), w=h('div',{class:'stack'});
+  if(ex)w.append(exampleBanner());
+  w.append(h('div',{class:'chips'},DOW_ORDER.map(i=>{
+    const n=(p.slots||[]).filter(s=>s.days.includes(i)).length;
+    return h('button',{class:'chip-btn'+(S.planDay===i?' on':''),onclick:()=>{S.planDay=i;render();}},DOW[i],h('span',{class:'cnt'},n));})));
+  const list=(p.slots||[]).filter(s=>s.days.includes(S.planDay)).sort((a,b)=>toMin(a.start)-toMin(b.start));
+  w.append(h('div',{class:'card'},
+    h('div',{class:'row',style:'justify-content:space-between;margin-bottom:2px'},h('h2',null,DOW[S.planDay]+' ka table'),
+      h('button',{class:'btn small primary',onclick:()=>openSlot(null)},icon('plus',16),'Slot')),
+    list.length?list.map(s=>h('button',{class:'item',style:'width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit',onclick:()=>{ if(ex){toast('Pehle apna table daalo');return;} openSlot(s); }},
+      h('div',{class:'t'},h('b',null,t12(s.start)),t12(s.end)),
+      h('div',{class:'grow'},h('div',{class:'ttl'},s.title),h('div',{class:'row wrap-r small muted',style:'gap:6px'},h('span',{class:'chip','data-t':s.type},TYPES[s.type]),s.topic?h('span',null,s.topic):null)),
+      h('span',{class:'small muted'},s.days.length===7?'Roz':s.days.length+' din'))):h('div',{class:'empty'},h('h3',null,'Is din kuch nahi'),'Slot jodo ya table paste karo.')));
+  w.append(h('button',{class:'btn soft',onclick:openImport},icon('spark',16),'Apna table paste karo (AI slots bana dega)'));
+  const mk=(id,lbl,val,fn,type)=>h('div',{class:'field'},h('label',{for:id},lbl),h('input',{type:type||'time',id,value:val,disabled:ex,onchange:e=>fn(e.target.value)}));
+  w.append(h('div',{class:'card'},h('h2',null,'Din ki settings'),
+    h('p',{class:'small muted',style:'margin-bottom:10px'},'Catch-up isi time ke andar kaam adjust karta hai.'),
+    h('div',{class:'grid2'},mk('s-start','Din shuru',p.dayStart||'06:00',v=>savePlan(q=>{q.dayStart=v;})),mk('s-end','Din khatam',p.dayEnd||'22:30',v=>savePlan(q=>{q.dayEnd=v;}))),
+    h('div',{class:'field',style:'margin-top:12px'},h('label',{for:'s-lead'},'Pehle yaad dilao (minute)'),h('input',{type:'number',id:'s-lead',min:'0',max:'60',value:String(p.leadMin??5),disabled:ex,onchange:e=>savePlan(q=>{q.leadMin=Math.max(0,Math.min(60,Number(e.target.value)||0));})}))));
+  w.append(h('div',{class:'card flat'},h('div',{class:'lbl'},'Reminder kaise kaam karte hain'),
+    h('p',{class:'small',style:'margin-top:4px'},'Ye app khula ho tab upar alert, awaaz aur vibration deta hai. App band ho ya phone lock ho to ye khud notification nahi bhej sakta. Uske liye Claude chat mein bolo "mere table ke alarms phone mein daal do", wahan se phone ke alarm ya calendar mein set ho jayenge.')));
+  return w;
+}
+function openSlot(s){
+  const isNew=!s; s=s||{id:uid(),title:'',topic:'',type:'padhai',days:[S.planDay],start:'06:30',end:'07:30'};
+  const days=new Set(s.days);
+  const title=h('input',{type:'text',id:'sl-title',value:s.title,placeholder:'Jaise: Physics padhna'});
+  const topic=h('input',{type:'text',id:'sl-topic',value:s.topic||'',placeholder:'Kya padhna hai (chapter / topic)'});
+  const type=h('select',{id:'sl-type',value:s.type},Object.keys(TYPES).map(k=>h('option',{value:k},TYPES[k])));
+  const st=h('input',{type:'time',id:'sl-st',value:s.start}), en=h('input',{type:'time',id:'sl-en',value:s.end});
+  const chips=h('div',{class:'chips'}); const paint=()=>{ chips.replaceChildren(...DOW_ORDER.map(i=>h('button',{type:'button',class:'chip-btn'+(days.has(i)?' on':''),onclick:()=>{days.has(i)?days.delete(i):days.add(i);paint();}},DOW[i]))); }; paint();
+  openSheet(isNew?'Naya slot':'Slot badlo',h('div',{class:'stack'},
+    h('div',{class:'field'},h('label',{for:'sl-title'},'Kaam'),title),
+    h('div',{class:'field'},h('label',{for:'sl-topic'},'Topic'),topic),
+    h('div',{class:'field'},h('label',{for:'sl-type'},'Type'),type),
+    h('div',{class:'grid2'},h('div',{class:'field'},h('label',{for:'sl-st'},'Shuru'),st),h('div',{class:'field'},h('label',{for:'sl-en'},'Khatam'),en)),
+    h('div',{class:'field'},h('div',{class:'lbl'},'Kin dino'),chips),
+    h('div',{class:'row'},
+      h('button',{class:'btn primary',onclick:()=>{
+        if(!title.value.trim()){toast('Kaam ka naam likho');return;}
+        if(!days.size){toast('Kam se kam ek din chuno');return;}
+        if(toMin(en.value)<=toMin(st.value)){toast('Khatam ka time shuru ke baad hona chahiye');return;}
+        const rec={id:s.id,title:title.value.trim(),topic:topic.value.trim(),type:type.value,days:[...days].sort(),start:st.value,end:en.value};
+        savePlan(p=>{ const i=p.slots.findIndex(x=>x.id===s.id); if(i>=0)p.slots[i]=rec; else p.slots.push(rec); });
+        closeSheet();render();}},'Save'),
+      isNew?null:h('button',{class:'btn danger',onclick:()=>{savePlan(p=>{p.slots=p.slots.filter(x=>x.id!==s.id);});closeSheet();render();}},icon('trash',16),'Hatao'))));
+}
+function openImport(){
+  const box=makeBox(); let parsed=null;
+  const ta=h('textarea',{id:'imp-ta',placeholder:'Apna table yahan paste karo.\nJaise:\nMon-Sat 6:30-8:00 Physics\nMon,Wed,Fri 5pm-6pm Video script\nSunday 4-7pm Shoot + edit',style:'min-height:150px'});
+  const out=h('div');
+  const showParsed=()=>{
+    out.replaceChildren();
+    if(box.err)out.append(h('p',{class:'small',style:'color:var(--bad)'},box.err));
+    if(box.busy)out.append(h('p',{class:'small muted'},'Table samajh raha hoon…'));
+    if(parsed){
+      out.append(h('p',{class:'small muted',style:'margin-bottom:8px'},parsed.length+' slots mile. Dekh lo:'),
+        h('div',{class:'card flat',style:'max-height:220px;overflow:auto'},parsed.map(s=>h('div',{class:'small',style:'padding:4px 0'},h('b',null,s.title),' · '+s.days.map(d=>DOW[d]).join(', ')+' · '+t12(s.start)+'–'+t12(s.end)))),
+        h('div',{class:'row wrap-r',style:'margin-top:10px'},
+          h('button',{class:'btn primary',onclick:()=>{ savePlan(p=>{p.slots=(isExample()?[]:p.slots).concat(parsed);}); closeSheet(); render(); toast('Table save ho gaya'); }},'Plan mein jodo'),
+          h('button',{class:'btn',onclick:()=>{ savePlan(p=>{p.slots=parsed;}); closeSheet(); render(); toast('Purana plan badal diya'); }},'Purane ki jagah rakho')));
+    }
+  };
+  const run=h('button',{class:'btn primary',onclick:async()=>{
+    if(!S.sample){toast('AI abhi available nahi hai. Slot khud jodo.');return;}
+    if(!ta.value.trim()){toast('Pehle table paste karo');return;}
+    box.err='';box.busy=true;parsed=null;showParsed();
+    try{
+      const r=await S.sample.json('Convert this weekly timetable into JSON. Reply with only a JSON array. Each item: {"title": string, "topic": string (empty if none), "type": "padhai"|"video"|"diary"|"other", "days": array of numbers 0-6 where 0=Sunday, "start": "HH:MM" 24-hour, "end": "HH:MM" 24-hour}. If days are not mentioned use [0,1,2,3,4,5,6]. If an end time is missing, use 60 minutes after start. Use "padhai" for studying, reading, revision or practice, "video" for scripting, shooting, editing or posting videos, "diary" for diary or journaling. Timetable:\n\n'+ta.value.slice(0,6000),{modelTier:'default'});
+      const arr=(Array.isArray(r)?r:[]).map(x=>({id:uid(),title:String(x.title||'').slice(0,80),topic:String(x.topic||'').slice(0,80),type:TYPES[x.type]?x.type:'other',
+        days:(Array.isArray(x.days)?x.days:[]).map(Number).filter(d=>d>=0&&d<=6),start:/^\d{1,2}:\d{2}$/.test(x.start)?pad(toMin(x.start)/60|0)+':'+pad(toMin(x.start)%60):'',end:/^\d{1,2}:\d{2}$/.test(x.end)?pad(toMin(x.end)/60|0)+':'+pad(toMin(x.end)%60):''}))
+        .filter(x=>x.title&&x.days.length&&x.start&&x.end&&toMin(x.end)>toMin(x.start));
+      if(!arr.length)box.err='Koi slot samajh nahi aaya. Table thoda saaf likhkar try karo.'; else parsed=arr;
+    }catch(e){ box.err=aiErr(e||{}); }
+    box.busy=false; showParsed();
+  }},icon('spark',16),'AI se slots banao');
+  openSheet('Table paste karo',h('div',{class:'stack'},h('p',{class:'small muted'},'Table jaise bhi likha ho, waise hi paste kar do. AI use slots mein badal dega.'),ta,run,out),{tall:true});
+}
+
+/* diary */
+function viewDiary(){
+  const date=S.diaryDate, id='d-'+date, d=S.docs[id]||{};
+  const w=h('div',{class:'stack'});
+  const status=h('span',{class:'pill-status'},'');
+  const ta=h('textarea',{id:'diary-text',style:'min-height:220px',placeholder:'Aaj kaisa raha? Jo mann mein hai likh do. Ye sirf tumhari diary hai.',value:d.text||''});
+  let mood=d.mood||'';
+  const moodRow=h('div',{class:'mood'}); const paintMood=()=>moodRow.replaceChildren(...MOODS.map(m=>h('button',{type:'button',class:'chip-btn'+(mood===m?' on':''),onclick:()=>{mood=mood===m?'':m;paintMood();save();}},m))); paintMood();
+  let tm; const save=()=>{ clearTimeout(tm); status.textContent='Likh raha hoon…'; tm=setTimeout(()=>{ if(!ta.value.trim()&&!mood){ if(S.docs[id])del(id); } else put(id,{text:ta.value,mood,updated:Date.now()}); status.textContent='Save ho gaya'; },700); };
+  ta.addEventListener('input',save);
+  const box=S.diaryAI||(S.diaryAI=makeBox());
+  box.build=()=>h('div',{class:'ai',style:box.text||box.busy||box.err?'':'display:none'},
+    box.busy&&!box.text?h('p',{class:'small muted'},'Soch raha hoon…'):null,
+    box.text?h('div',{class:'out'},box.text):null, box.err?h('div',{class:'err'},box.err):null,
+    box.busy?h('button',{class:'btn small',onclick:()=>box.ctl&&box.ctl.abort()},'Roko'):null);
+  const diaryCtx=()=>{ const done=itemsOn(date).filter(i=>i.status==='done').length, tot=itemsOn(date).filter(i=>i.status!=='moved').length; return 'Date: '+date+'. Aaj '+done+' mein se '+tot+' kaam hue. Mood: '+(mood||'nahi bataya')+'.\nDiary text:\n'+(ta.value.slice(0,5000)||'(abhi khali)'); };
+  w.append(h('div',{class:'card'},
+    h('div',{class:'row',style:'margin-bottom:10px'},h('h2',{class:'grow'},'Diary'),h('input',{type:'date',id:'diary-date',value:date,max:ymd(),style:'width:auto',onchange:e=>{ if(e.target.value){S.diaryDate=e.target.value;render();} }})),
+    h('div',{class:'field',style:'margin-bottom:10px'},h('div',{class:'lbl'},'Mood'),moodRow),ta,
+    h('div',{class:'row',style:'margin-top:8px'},status)));
+  const btn=(label,fn)=>h('button',{class:'btn small soft',disabled:!S.sample,onclick:fn},icon('spark',14),label);
+  w.append(h('div',{class:'row wrap-r'},
+    btn('Sochne ke sawaal do',()=>stream(languageRule()+' You are a warm, brief journaling companion. Based on this person\'s day, ask 3 short reflective questions they can answer in their diary. No preamble.\n\n'+diaryCtx(),box)),
+    btn('Summary aur kal ka ek step',()=>{ if(!ta.value.trim()){toast('Pehle thoda likho');return;} stream(languageRule()+' Summarize this diary entry in 2 lines, then suggest exactly one small step for tomorrow. Be kind and specific, no lecture.\n\n'+diaryCtx(),box); })));
+  box.node=box.build(); w.append(box.node);
+  const listHost=h('div',{class:'card'});
+  const paintList=()=>{
+    const ids=Object.keys(S.docs).filter(k=>k.startsWith('d-')).sort().reverse();
+    listHost.replaceChildren(h('h2',null,'Purani entries'),ids.length?ids.map(k=>{ const e=S.docs[k]; const dt=k.slice(2);
+      return h('button',{class:'item',style:'width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;grid-template-columns:70px 1fr',onclick:()=>{S.diaryDate=dt;render();window.scrollTo(0,0);}},
+        h('div',{class:'t'},h('b',null,parseYmd(dt).getDate()+' '+parseYmd(dt).toLocaleDateString('en-IN',{month:'short'})),DOW[parseYmd(dt).getDay()]),
+        h('div',{class:'grow small'},e.mood?h('span',{class:'chip','data-t':'diary',style:'margin-right:6px'},e.mood):null,(e.text||'').slice(0,90)));
+    }):h('div',{class:'empty'},'Abhi tak koi entry nahi.'));
+  };
+  paintList(); S.listRefresh=paintList; w.append(listHost);
+  return w;
+}
+
+
+/* sleep, wake-up alarms and app preferences */
+function viewSettings(){
+  const prefs=Object.assign({language:'hinglish',wake:'06:30',sleep:'22:30',sleepLead:15,wakeEnabled:true,sleepEnabled:true},S.docs.preferences||{});
+  const lang=h('select',{id:'pref-lang',value:prefs.language},
+    h('option',{value:'hinglish'},'Hinglish'),
+    h('option',{value:'english'},'English'),
+    h('option',{value:'hindi'},'हिन्दी'));
+  const wake=h('input',{type:'time',id:'pref-wake',value:prefs.wake});
+  const sleep=h('input',{type:'time',id:'pref-sleep',value:prefs.sleep});
+  const lead=h('select',{id:'pref-lead',value:String(prefs.sleepLead)},
+    [5,10,15,20,30,45,60].map(n=>h('option',{value:String(n)},n+' minutes pehle')));
+  const wakeOn=h('input',{type:'checkbox',id:'pref-wake-on',checked:prefs.wakeEnabled});
+  const sleepOn=h('input',{type:'checkbox',id:'pref-sleep-on',checked:prefs.sleepEnabled});
+  const permission=h('button',{class:'btn primary',onclick:async()=>{
+    if(!('Notification' in window)){toast('Is browser mein notifications supported nahi hain');return;}
+    const p=await Notification.requestPermission();
+    toast(p==='granted'?'Notifications allow ho gayi':'Notification permission nahi mili');
+    render();
+  }},'Notifications allow karo');
+  const status=('Notification' in window)?('Permission: '+Notification.permission):'Notifications supported nahi';
+  const save=h('button',{class:'btn primary',onclick:()=>{
+    put('preferences',{language:lang.value,wake:wake.value,sleep:sleep.value,sleepLead:Number(lead.value),wakeEnabled:wakeOn.checked,sleepEnabled:sleepOn.checked});
+    toast('Settings save ho gayi'); render();
+  }},'Settings save karo');
+  return h('div',{class:'stack'},
+    h('div',{class:'card stack'},
+      h('h2',null,'Language / Bhasha'),
+      h('p',{class:'small muted'},'AI assistant, diary help, scripts aur sleep/wake reminders is language mein honge.'),
+      h('div',{class:'field'},h('label',{for:'pref-lang'},'Apni language chuno'),lang)),
+    h('div',{class:'card stack'},
+      h('h2',null,'Sleep & Wake-up alarms'),
+      h('p',{class:'small muted'},'Apna uthne aur sone ka time set karo. Reminder time par notification, sound aur vibration ki koshish hogi.'),
+      h('div',{class:'grid2'},
+        h('div',{class:'field'},h('label',{for:'pref-wake'},'Uthne ka time'),wake),
+        h('div',{class:'field'},h('label',{for:'pref-sleep'},'Sone ka time'),sleep)),
+      h('label',{class:'row'},wakeOn,' Wake-up reminder on'),
+      h('label',{class:'row'},sleepOn,' Bedtime reminder on'),
+      h('div',{class:'field'},h('label',{for:'pref-lead'},'Sone se pehle reminder'),lead),
+      save),
+    h('div',{class:'card stack'},
+      h('h2',null,'Phone notifications'),
+      h('p',{class:'small muted'},status),
+      permission,
+      h('p',{class:'small muted'},'Important: reminders tabhi check hote hain jab app/browser active ho. Android battery saver, browser restrictions ya app fully band hone par alarm miss ho sakta hai. Guaranteed alarm ke liye phone ki Clock app mein bhi wake-up alarm set karo.'))
+  );
+}
+
+/* scripts */
+function newScript(init){
+  const id='s-'+uid();
+  put(id,Object.assign({title:'',idea:'',body:'',status:'idea',planned:'',created:Date.now(),updated:Date.now()},init||{}));
+  S.openScript=id; S.scriptAI=null; render(); window.scrollTo(0,0);
+}
+function viewScripts(){ return S.openScript&&S.docs[S.openScript]?scriptEditor(S.openScript):scriptList(); }
+function scriptList(){
+  S.openScript=null;
+  const ids=Object.keys(S.docs).filter(k=>k.startsWith('s-')).sort((a,b)=>(S.docs[b].updated||0)-(S.docs[a].updated||0));
+  const w=h('div',{class:'stack'},
+    h('div',{class:'row'},h('h2',{class:'grow',style:'font-size:20px'},'Video scripts'),h('button',{class:'btn primary',onclick:()=>newScript()},icon('plus',16),'Nayi script')));
+  if(!ids.length)w.append(h('div',{class:'card empty'},h('h3',null,'Pehli script shuru karo'),'Idea likho, khud script likho ya AI se draft banwao. Reels tab se bhi script ban sakti hai.'));
+  ids.forEach(k=>{ const s=S.docs[k];
+    w.append(h('button',{class:'card',style:'text-align:left;width:100%;color:inherit;font:inherit',onclick:()=>{S.openScript=k;S.scriptAI=null;render();window.scrollTo(0,0);}},
+      h('div',{class:'row',style:'justify-content:space-between;gap:8px'},h('div',{class:'ttl',style:'font-weight:600;font-family:var(--f-display);font-size:16px'},s.title||'Bina naam ki script'),h('span',{class:'chip','data-t':'video'},STATUS[s.status]||'Idea')),
+      h('p',{class:'small muted',style:'margin-top:4px'},(s.body||s.idea||'Abhi khali').slice(0,120)),
+      s.planned?h('p',{class:'small',style:'margin-top:6px'},'Plan: '+relLabel(s.planned)):null));
+  });
+  return w;
+}
+function scriptEditor(id){
+  const s=S.docs[id]; const w=h('div',{class:'stack'});
+  const title=h('input',{type:'text',id:'sc-title',value:s.title||'',placeholder:'Video ka title'});
+  const status=h('select',{id:'sc-status',value:s.status||'idea'},Object.keys(STATUS).map(k=>h('option',{value:k},STATUS[k])));
+  const planned=h('input',{type:'date',id:'sc-date',value:s.planned||''});
+  const idea=h('textarea',{id:'sc-idea',style:'min-height:80px',placeholder:'Idea / topic: video kis baare mein hai, kiske liye hai?',value:s.idea||''});
+  const body=h('textarea',{id:'sc-body',style:'min-height:300px',placeholder:'Yahan script likho. Hook, main baat, aur end mein call to action.',value:s.body||''});
+  const info=h('span',{class:'small muted'}); const state=h('span',{class:'pill-status'});
+  const count=()=>{ const n=(body.value.trim().match(/\S+/g)||[]).length; info.textContent=n+' words · lagbhag '+Math.max(0,Math.round(n/2.3))+' sec bolne mein'; }; count();
+  let tm; const save=()=>{ clearTimeout(tm); state.textContent='Likh raha hoon…'; tm=setTimeout(()=>{ put(id,Object.assign({},S.docs[id]||s,{title:title.value,status:status.value,planned:planned.value,idea:idea.value,body:body.value,updated:Date.now()})); state.textContent='Save ho gaya'; },700); };
+  [title,status,planned,idea,body].forEach(e=>e.addEventListener(e.tagName==='SELECT'?'change':'input',save)); body.addEventListener('input',count);
+  w.append(h('div',{class:'row'},h('button',{class:'btn small',onclick:()=>{S.openScript=null;render();}},icon('back',16),'Sab scripts'),h('div',{class:'grow'}),state,
+    h('button',{class:'btn small danger',onclick:()=>{ if(S.scriptDel===id){del(id);S.scriptDel=null;S.openScript=null;render();toast('Script hata di');}else{S.scriptDel=id;toast('Hatane ke liye dobara dabao');setTimeout(()=>{S.scriptDel=null;},3000);} },'aria-label':'Script hatao'},icon('trash',16))));
+  w.append(h('div',{class:'card stack'},h('div',{class:'field'},h('label',{for:'sc-title'},'Title'),title),
+    h('div',{class:'grid2'},h('div',{class:'field'},h('label',{for:'sc-status'},'Status'),status),h('div',{class:'field'},h('label',{for:'sc-date'},'Kab banani hai'),planned)),
+    h('div',{class:'field'},h('label',{for:'sc-idea'},'Idea'),idea),
+    h('div',{class:'field'},h('label',{for:'sc-body'},'Script'),body,info)));
+  const len=h('select',{id:'ai-len',value:S.aiLen||'45'},[['30','30 sec'],['45','45 sec'],['60','60 sec'],['90','90 sec']].map(a=>h('option',{value:a[0]},a[1])));
+  const tone=h('select',{id:'ai-tone',value:S.aiTone||'casual'},[['casual','Casual'],['energetic','Energetic'],['educational','Samjhane wala'],['storytelling','Kahani jaisa']].map(a=>h('option',{value:a[0]},a[1])));
+  len.onchange=()=>{S.aiLen=len.value;}; tone.onchange=()=>{S.aiTone=tone.value;};
+  const box=S.scriptAI||(S.scriptAI=makeBox());
+  box.build=()=>{
+    const has=!!box.text&&!box.busy;
+    return h('div',{class:'ai',style:box.text||box.busy||box.err?'':'display:none'},
+      box.busy&&!box.text?h('p',{class:'small muted'},'Likh raha hoon…'):null,
+      box.text?h('div',{class:'out'},box.text):null, box.err?h('div',{class:'err'},box.err):null,
+      box.busy?h('button',{class:'btn small',onclick:()=>box.ctl&&box.ctl.abort()},'Roko'):null,
+      has?h('div',{class:'row wrap-r'},
+        h('button',{class:'btn small primary',onclick:()=>{ body.value=box.text; count(); save(); toast('Script mein daal diya'); }},'Script ki jagah rakho'),
+        h('button',{class:'btn small',onclick:()=>{ body.value=(body.value?body.value.trimEnd()+'\n\n':'')+box.text; count(); save(); toast('Neeche jod diya'); }},'Neeche jodo')):null);
+  };
+  const base=()=>languageRule()+' You help a solo creator write short-form vertical video scripts (Reels). Title: '+(title.value||'(none)')+'. Idea: '+(idea.value||'(none)')+'. Tone: '+tone.value+'. Target length: '+len.value+' seconds (about '+Math.round(len.value*2.3)+' spoken words).';
+  const act=(label,fn)=>h('button',{class:'btn small soft',disabled:!S.sample,onclick:fn},icon('spark',14),label);
+  w.append(h('div',{class:'card stack'},h('div',{class:'row'},h('h2',{class:'grow',style:'font-size:16px'},'AI madad'),h('span',{class:'small muted'},S.sample?'':'AI available nahi')),
+    h('div',{class:'grid2'},h('div',{class:'field'},h('label',{for:'ai-len'},'Length'),len),h('div',{class:'field'},h('label',{for:'ai-tone'},'Tone'),tone)),
+    h('div',{class:'row wrap-r'},
+      act('6 hooks do',()=>{ if(!title.value.trim()&&!idea.value.trim()){toast('Pehle title ya idea likho');return;} stream(base()+'\nGive 6 different hook lines for the first 3 seconds, numbered, one per line, each under 15 words. No extra text.',box); }),
+      act('Poori script likho',()=>{ if(!title.value.trim()&&!idea.value.trim()){toast('Pehle title ya idea likho');return;} stream(base()+'\nWrite the complete script with these labeled parts: HOOK, MAIN POINTS (short spoken lines), CTA. Put a short visual cue in [brackets] after each part. Spoken lines should sound natural, not like an essay. Output only the script.',box); }),
+      act('Meri script behtar banao',()=>{ if(!body.value.trim()){toast('Pehle script likho');return;} stream(base()+'\nImprove this script: stronger hook, tighter lines, keep my voice and meaning. Output only the improved script.\n\nScript:\n'+body.value.slice(0,8000),box); }),
+      act('Chhota karo',()=>{ if(!body.value.trim()){toast('Pehle script likho');return;} stream(base()+'\nShorten this script to fit the target length without losing the key point. Output only the shortened script.\n\nScript:\n'+body.value.slice(0,8000),box); })),
+    (box.node=box.build())));
+  return w;
+}
+
+/* reels */
+function viewReels(){
+  const w=h('div',{class:'stack'});
+  const url=h('input',{type:'text',id:'rl-url',placeholder:'Reel ka link (https://www.instagram.com/reel/…)',inputmode:'url'});
+  const note=h('textarea',{id:'rl-note',style:'min-height:90px',placeholder:'Reel mein kya hai? Caption, kya dikhaya, kya bola, tumhe kya pasand aaya. Jitna likhoge utni achhi script milegi.'});
+  w.append(h('div',{class:'card stack'},h('h2',null,'Pasand aayi reel save karo'),
+    h('div',{class:'field'},h('label',{for:'rl-url'},'Link'),url),h('div',{class:'field'},h('label',{for:'rl-note'},'Reel ke baare mein'),note),
+    h('button',{class:'btn primary',onclick:()=>{
+      const u=safeUrl(url.value); if(!u){toast('Sahi link daalo (https://…)');return;}
+      put('r-'+uid(),{url:u,note:note.value.trim(),created:Date.now()}); url.value='';note.value='';render();toast('Reel save ho gayi');}},'Save karo'),
+    h('p',{class:'small muted'},'Main Instagram se video download nahi kar sakta aur reel dekh bhi nahi sakta. Isliye reel ka link aur uske baare mein likha hua text lo, AI uspar se apni original script banayega. Video save karna ho to Instagram app ka Save option use karo.')));
+  const ids=Object.keys(S.docs).filter(k=>k.startsWith('r-')).sort().reverse();
+  if(!ids.length)w.append(h('div',{class:'card empty'},h('h3',null,'Abhi koi reel nahi'),'Koi reel pasand aaye to link yahan daal do.'));
+  ids.forEach(k=>{ const r=S.docs[k];
+    const btn=h('button',{class:'btn small primary',disabled:!S.sample||S.reelBusy===k,onclick:async()=>{
+      if(!r.note||r.note.length<15){toast('Pehle reel ke baare mein 2-3 line likho');return;}
+      S.reelBusy=k; render();
+      try{
+        const res=await S.sample(languageRule()+' Write an ORIGINAL 45-second Reel script inspired by the idea in this note. Do not copy any creator\'s wording; make the angle and examples fresh. You cannot see the reel, so work only from the note. Labeled parts: HOOK, MAIN POINTS (short natural spoken lines), CTA, with [visual cues] in brackets. Output only the script.\n\nReel link: '+r.url+'\nNote:\n'+r.note.slice(0,3000),{cache:false});
+        const sid='s-'+uid();
+        put(sid,{title:r.note.split('\n')[0].slice(0,50),idea:'Reel se inspired: '+r.url+'\n'+r.note,body:res.text,status:'draft',planned:'',created:Date.now(),updated:Date.now()});
+        put(k,Object.assign({},S.docs[k],{scriptId:sid}));
+        S.reelBusy=null; S.openScript=sid; S.scriptAI=null; go('scripts'); toast('Script ban gayi. Apne hisab se badlo.');
+      }catch(e){ S.reelBusy=null; render(); toast(aiErr(e||{})); }
+    }},icon('spark',14),S.reelBusy===k?'Likh raha hoon…':'AI se script banao');
+    w.append(h('div',{class:'card stack',style:'gap:10px'},
+      h('a',{class:'linkout',href:r.url,target:'_blank',rel:'noopener noreferrer'},r.url),
+      r.note?h('p',{class:'small',style:'white-space:pre-wrap;overflow-wrap:anywhere'},r.note):h('p',{class:'small muted'},'Koi note nahi'),
+      h('div',{class:'row wrap-r'},btn,
+        r.scriptId&&S.docs[r.scriptId]?h('button',{class:'btn small',onclick:()=>{S.openScript=r.scriptId;S.scriptAI=null;go('scripts');}},'Script kholo'):null,
+        h('div',{class:'grow'}),h('button',{class:'btn small danger',onclick:()=>{ if(S.reelDel===k){del(k);S.reelDel=null;render();}else{S.reelDel=k;toast('Hatane ke liye dobara dabao');setTimeout(()=>{S.reelDel=null;},3000);} },'aria-label':'Reel hatao'},icon('trash',16)))));
+  });
+  return w;
+}
+
+/* assistant chat */
+function openChat(){
+  const box=S.chatBox=makeBox(); const msgs=h('div',{class:'msgs'});
+  const paint=()=>{
+    msgs.replaceChildren(...(S.chat.length?S.chat.map(m=>h('div',{class:'bubble '+(m.role==='user'?'me':'bot')},m.content)):[h('div',{class:'bubble bot'},'Namaste. Main tumhara planner assistant hoon. Aaj ka plan, chhoota hua kaam, video idea ya diary ke baare mein poochho.'+(S.canTools?' Bolo to main kaam bhi jod dunga.':''))]),
+      box.busy?h('div',{class:'bubble bot muted'},box.text||'Soch raha hoon…'):null, box.err?h('div',{class:'err small',style:'color:var(--bad)'},box.err):null);
+    msgs.scrollTop=msgs.scrollHeight;
+  };
+  box.build=()=>{ paint(); return msgs; }; box.node=msgs;
+  const input=h('input',{type:'text',id:'chat-in',placeholder:'Kuch bhi poochho…',autocomplete:'off'});
+  const send=async(text)=>{
+    text=(text||input.value).trim(); if(!text||box.busy)return; if(!S.sample){toast('AI abhi available nahi hai');return;}
+    input.value=''; S.chat.push({role:'user',content:text}); box.text='';box.err='';box.busy=true;box.ctl=new AbortController();paint();
+    const rules=languageRule()+' You are "Mera Din", a friendly personal planner assistant for a student who also makes videos. Keep replies short (phone screen), practical and warm. You can see the schedule below. Never claim you can send phone notifications; if asked for alarms, say they can ask Claude in the main chat to set phone alarms.\n\n'+dayContext();
+    const turns=[{role:'user',content:rules}].concat(S.chat.slice(-12));
+    const tools=S.canTools?[
+      {name:'add_task',description:'Add a task to the user\'s schedule on a date. Returns confirmation.',inputSchema:{type:'object',properties:{title:{type:'string'},date:{type:'string',description:'YYYY-MM-DD, default today'},start:{type:'string',description:'HH:MM 24h'},end:{type:'string',description:'HH:MM 24h'},type:{type:'string',enum:['padhai','video','diary','other']}},required:['title','start','end']},
+        execute:(a)=>{ const date=/^\d{4}-\d{2}-\d{2}$/.test(String(a.date||''))?String(a.date):ymd(); const st=String(a.start||''),en=String(a.end||'');
+          if(!/^\d{1,2}:\d{2}$/.test(st)||!/^\d{1,2}:\d{2}$/.test(en)||toMin(en)<=toMin(st))throw new Error('Invalid start or end time');
+          saveLog(date,l=>{l.extras=l.extras||[];l.extras.push({id:uid(),title:String(a.title).slice(0,80),topic:'',type:TYPES[a.type]?a.type:'other',start:toHM(toMin(st)),end:toHM(toMin(en))});}); return 'Added to '+date; }},
+      {name:'create_script_idea',description:'Save a new video script idea in the Scripts tab. Returns confirmation.',inputSchema:{type:'object',properties:{title:{type:'string'},idea:{type:'string'}},required:['title']},
+        execute:(a)=>{ put('s-'+uid(),{title:String(a.title).slice(0,80),idea:String(a.idea||'').slice(0,1000),body:'',status:'idea',planned:'',created:Date.now(),updated:Date.now()}); return 'Saved'; }}
+    ]:undefined;
+    try{ const r=await S.sample(turns,Object.assign({signal:box.ctl.signal,onText:u=>{box.text=u.text;paint();}},tools?{tools}:{cache:false}));
+      S.chat.push({role:'assistant',content:r.text}); box.text='';
+    }catch(e){ if(e&&e.text)S.chat.push({role:'assistant',content:e.text}); if(!e||e.code!=='cancelled')box.err=aiErr(e||{}); }
+    box.busy=false; paint(); if(S.tab==='today'||S.tab==='scripts')renderSoft();
+  };
+  const form=h('form',{class:'row',onsubmit:e=>{e.preventDefault();send();}},h('div',{class:'grow'},input),h('button',{class:'btn primary iconbtn',type:'submit','aria-label':'Bhejo'},icon('send',18)));
+  const quick=h('div',{class:'chips'},['Aaj ka plan batao','Chhoota hua kaise nipataun?','Ek video idea do','Aaj thoda demotivated hoon'].map(q=>h('button',{class:'chip-btn',onclick:()=>send(q)},q)));
+  paint();
+  openSheet('AI assistant',h('div',{class:'stack',style:'flex:1;min-height:0'},msgs,quick,form),{tall:true});
+}
+
+/* ---------- shell ---------- */
+const TABS=[['today','Aaj','today'],['plan','Plan','plan'],['diary','Diary','diary'],['scripts','Scripts','script'],['reels','Reels','reel'],['settings','Bhasha / Alarms','plan']];
+function go(t){ S.tab=t; S.listRefresh=null; render(); window.scrollTo(0,0); }
+function buildNav(){ $('#nav').replaceChildren(...TABS.map(t=>h('button',{id:'tab-'+t[0],class:S.tab===t[0]?'on':'',onclick:()=>go(t[0]),'aria-label':t[1]},icon(t[2],22),t[1]))); }
+function render(){
+  if(!S.ready){ $('#app').replaceChildren(h('div',{class:'empty'},'Khul raha hai…')); return; }
+  S.listRefresh=null;
+  const v={today:viewToday,plan:viewPlan,diary:viewDiary,scripts:viewScripts,reels:viewReels,settings:viewSettings}[S.tab]();
+  $('#app').replaceChildren(v); buildNav();
+  $('#dateLine').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+}
+function renderSoft(){ if(!S.ready)return; const a=document.activeElement; if(a&&a.matches&&a.matches('#app input,#app textarea')){ S.listRefresh&&S.listRefresh(); return; } render(); }
+
+/* reminders */
+const fired=new Set(); let actx=null;
+document.addEventListener('pointerdown',()=>{ try{ if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended')actx.resume(); }catch(e){} },{once:true});
+function beep(){ try{ if(!actx)return; const o=actx.createOscillator(),g=actx.createGain(); o.frequency.value=880; g.gain.value=.12; o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.25); }catch(e){} }
+function paintBanners(){
+  $('#banners').replaceChildren(...S.banners.map(b=>h('div',{class:'banner',role:'alert'},
+    h('b',null,b.started?'Ab shuru karo: ':'Jaldi shuru hoga: ')+'',h('b',null,b.it.title),
+    h('div',{class:'small',style:'opacity:.85;margin:2px 0 10px'},t12(b.it.start)+' se '+t12(b.it.end)+(b.it.topic?' · '+b.it.topic:'')),
+    h('div',{class:'row wrap-r'},
+      h('button',{class:'btn primary small',onclick:()=>{dropBanner(b);mark(b.it,'done');}},'Ho gaya'),
+      h('button',{class:'btn small',onclick:()=>{dropBanner(b);setTimeout(()=>fired.delete(b.key),10*60*1000);}},'10 min baad'),
+      h('button',{class:'btn small',onclick:()=>{dropBanner(b);mark(b.it,'skipped');}},'Skip'),
+      h('button',{class:'btn small',onclick:()=>dropBanner(b),'aria-label':'Band karo'},icon('x',14))))));
+}
+function dropBanner(b){ S.banners=S.banners.filter(x=>x!==b); paintBanners(); }
+function notifyUser(title,body,key){
+  if('Notification' in window && Notification.permission==='granted'){
+    try{const n=new Notification(title,{body,tag:key,renotify:false,icon:'./icon-192.png'});n.onclick=()=>{window.focus();n.close();};}catch(e){}
+  }
+  beep(); try{navigator.vibrate&&navigator.vibrate([250,120,250]);}catch(e){}
+}
+function checkReminders(){
+  if(!S.ready)return;
+  const today=ymd(), now=nowMin(), lead=plan().leadMin??5;
+  if(!isExample()) for(const it of itemsOn(today)){
+    if(it.status!=='open')continue; const st=toMin(it.start), en=toMin(it.end), key=today+it.id;
+    if(now>=st-lead&&now<en&&!fired.has(key)){
+      fired.add(key); S.banners.push({key,it,started:now>=st}); paintBanners();
+      notifyUser('Mera Din · '+it.title,t12(it.start)+' se '+t12(it.end),'task-'+key);
+    }
+  }
+  const p=Object.assign({wake:'06:30',sleep:'22:30',sleepLead:15,wakeEnabled:true,sleepEnabled:true},S.docs.preferences||{});
+  const minuteKey=today+'-'+now;
+  const lang=p.language||'hinglish';
+  const words=lang==='english'?{wake:'Time to wake up!',sleep:'Time to get ready for bed.'}:
+    lang==='hindi'?{wake:'उठने का समय हो गया है!',sleep:'सोने की तैयारी करने का समय है।'}:
+    {wake:'Uthne ka time ho gaya hai!',sleep:'Sone ki taiyari kar lo.'};
+  const wakeKey='wake-'+today, sleepKey='sleep-'+today;
+  if(p.wakeEnabled && now===toMin(p.wake) && !fired.has(wakeKey)){
+    fired.add(wakeKey); notifyUser('Mera Din',words.wake,wakeKey);
+  }
+  const sleepAt=(toMin(p.sleep)-Number(p.sleepLead||15)+1440)%1440;
+  if(p.sleepEnabled && now===sleepAt && !fired.has(sleepKey)){
+    fired.add(sleepKey); notifyUser('Mera Din',words.sleep,sleepKey);
+  }
+}
+setInterval(()=>{ checkReminders(); if(S.ready&&S.tab==='today'&&!$('#ov'))render(); },30000);
+
+/* ---------- boot ---------- */
+function onData(){ S.ready=true; checkReminders(); renderSoft(); }
+function useCap(n){ try{ return window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null); }catch(e){ return Promise.resolve(null); } }
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+(function boot(){
+  $('#aiBtn').append(icon('spark',16),'AI'); $('#aiBtn').onclick=openChat;
+  buildNav(); render();
+  useCap('sample').then(s=>{ if(!s)return; S.sample=s; s.limits().then(l=>{S.canTools=!!(l&&l.tools);}).catch(()=>{}); renderSoft(); });
+  let settled=false;
+  const fallback=setTimeout(()=>{ if(settled)return; settled=true; S.mode='local'; loadLocal(); onData(); toast('Cloud save nahi mila. Data sirf is browser mein rahega.'); },10000);
+  (async()=>{
+    const user=await useCap('user'), id=user&&user.id?await user.id().catch(()=>null):null, db=await useCap('db');
+    if(settled)return;
+    if(!db||!id){ settled=true; clearTimeout(fallback); S.mode='local'; loadLocal(); onData(); if(!db)toast('Cloud save off hai. Data sirf is browser mein rahega.'); return; }
+    S.col=db.collection('data/users/'+id); S.mode='cloud';
+    S.col.onSnapshot(snap=>{ settled=true; clearTimeout(fallback); const m={}; snap.docs.forEach(d=>{m[d.id]=d.data();}); S.docs=m; setSaveState(S.pending?'Saving…':''); onData(); },
+      e=>{ if(!settled){settled=true;clearTimeout(fallback);S.mode='local';loadLocal();onData();} toast('Cloud se connection toot gaya'); });
+  })();
+})();
+})();
+</script>
+
+</body></html>
